@@ -12,7 +12,7 @@ Threat Detection System based on reading, parsing and evaluating log lines from 
 
 ## Prerequisites
 
-- Python 3.9+
+- Python 3.10+
 - A running MySQL server (local or remote) you have credentials for
 
 ## Setup

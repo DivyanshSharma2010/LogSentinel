@@ -1,5 +1,6 @@
 import re
 from datetime import datetime
+from urllib.parse import unquote_plus
 
 # --- WEB ACCESS PATTERN ---
 # Example line: '91.99.72.15 - - [22/Jan/2019:04:05:25 +0330] "GET /index.html HTTP/1.1" 200 1024 "-" "Mozilla/5.0"'
@@ -39,7 +40,7 @@ def parse_web_access_line(log):
         return None
 
     request_path = result.get("request") or result.get("rawrequest") or ""
-    request_lower = request_path.lower()
+    request_lower = unquote_plus(request_path).lower()
     status = int(result.get("response") or 0)
 
     # Critical Payloads

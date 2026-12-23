@@ -4,6 +4,7 @@ from db import insert_events
 from parser_function import parse_log_line
 from datetime import datetime
 import json
+import re
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG_DIR = os.path.join(BASE_DIR, "data")
@@ -17,6 +18,14 @@ FAILURE_EVENTS = {
     "authentication_failure",
     "possible break-in attempt",
 }
+
+UFW_SENSITIVE_EVENTS = {
+    "ufw_block_remote_admin",
+    "ufw_block_database",
+    "ufw_block_telnet_iot",
+    "ufw_block_critical_api",
+}
+UFW_SENSITIVE_BONUS = 40
 
 def calculate_risk_score(dict_1):
     """Scores a parsed log entry. Returns (score, reasons) where reasons
@@ -39,19 +48,24 @@ def calculate_risk_score(dict_1):
         score += HIGH_RISK_USER_BONUS
         reasons.append("high_risk_username")
 
+    repeated = re.search(r"message repeated (\d+) times", dict_1.get("message", ""))
+    attempts = int(repeated.group(1)) if repeated else 1
+
     if event_type in FAILURE_EVENTS and ip is not None:
-        FAILED_IP_COUNT[ip] = FAILED_IP_COUNT.get(ip, 0) + 1
+        FAILED_IP_COUNT[ip] = FAILED_IP_COUNT.get(ip, 0) + attempts
 
         if FAILED_IP_COUNT[ip] >= BRUTE_FORCE_LIMIT:
             score += BRUTE_FORCE_BONUS
             reasons.append("brute_force_pattern")
 
-    for key, weight in EVENTS_WEIGHT.items():
-        if key.lower() in event_type:
-            score += weight
-            if weight > 0:
-                reasons.append(f"event_type:{key}")
-            break
+    weight = EVENTS_WEIGHT.get(event_type, 0)
+    score += weight
+    if weight > 0:
+        reasons.append(f"event_type:{event_type}")
+
+    if event_type in UFW_SENSITIVE_EVENTS:
+        score += UFW_SENSITIVE_BONUS
+        reasons.append("sensitive_port_probe")
 
     ts_str = dict_1.get("date_timestamp", "")
     try:
@@ -66,7 +80,7 @@ def calculate_risk_score(dict_1):
     if dict_1.get("log_type") == "web_access":
 
         if "user_agent" in dict_1:
-            raw_agent = dict_1.get("user_agent", "")
+            raw_agent = dict_1.get("user_agent") or ""
         elif "details" in dict_1:
             details = dict_1["details"]
 

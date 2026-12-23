@@ -1,4 +1,14 @@
 import json
+from datetime import datetime
+
+def normalize_iso(ts):
+    if not isinstance(ts, str):
+        return ts
+    try:
+        return datetime.fromisoformat(ts.replace("Z", "+00:00")).strftime("%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        return ts
+
 
 def parse_json_line(log):
     """Parses a single-line JSON log, e.g:
@@ -34,7 +44,7 @@ def parse_json_line(log):
         "parsed": True,
         "log_type": "json_app",
         "event_type": event_type,
-        "date_timestamp": data.get("timestamp") or data.get("time"),
+        "date_timestamp": normalize_iso(data.get("timestamp") or data.get("time")),
         "process": data.get("service") or data.get("app"),
         "ip": data.get("ip"),
         "username": data.get("user") or data.get("username"),

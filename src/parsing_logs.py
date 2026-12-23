@@ -8,6 +8,13 @@ from config import RISK_THRESHOLD
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG_DIR = os.path.join(BASE_DIR, "data")
 
+ALLOWED_EXTENSIONS = {".log", ".txt", ".csv"}
+
+def is_log_file(filename):
+    if filename.startswith("."):
+        return False
+    return os.path.splitext(filename)[1].lower() in ALLOWED_EXTENSIONS
+
 def read_lines_from_file(file_path):
     """Reads a file and yields (line_number, raw_text) pairs.
     Works for plain text log files, and for CSV files where each row
@@ -103,7 +110,7 @@ def process_all_logs():
     for filename in os.listdir(LOG_DIR):
         file_path = os.path.join(LOG_DIR, filename)
 
-        if not os.path.isfile(file_path):
+        if not os.path.isfile(file_path) or not is_log_file(filename):
             continue
 
         file_source = os.path.relpath(file_path, BASE_DIR)

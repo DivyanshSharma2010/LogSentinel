@@ -8,7 +8,7 @@ from datetime import datetime
 SYSLOG_REGEX = re.compile(
     r"^(?P<date_timestamp>[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+"
     r"(?P<hostname>\S+)\s+"
-    r"(?P<process>\w+)(?:\[(?P<pid>\d+)\])?:\s*"
+    r"(?P<process>[\w\-.]+)(?:\[(?P<pid>\d+)\])?:\s*"
     r"(?P<message>.*)$"
 )
 
